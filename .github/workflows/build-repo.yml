@@ -1,0 +1,85 @@
+name: Build TUXIXI Pacman Repo
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version to build (leave empty for latest GitHub release)"
+        required: false
+        default: ""
+  schedule:
+    - cron: "0 */6 * * *"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:base-devel
+
+    steps:
+      - name: Install tools
+        run: |
+          pacman -Sy --noconfirm --needed git curl pacman-contrib python
+
+      - name: Checkout tuxixi-repo
+        uses: actions/checkout@v4
+
+      - name: Resolve target version
+        id: ver
+        run: |
+          INPUT_VER="${{ github.event.inputs.version }}"
+          if [[ -n "$INPUT_VER" ]]; then
+            TARGET_VER="${INPUT_VER#v}"
+          else
+            TAG="$(curl -fsSL "https://api.github.com/repos/Tuxixi-Foundation/TUXIXI-Terminal/releases/latest" \
+              | python3 -c 'import json,sys; print(json.load(sys.stdin)["tag_name"])')"
+            TARGET_VER="${TAG#v}"
+          fi
+          CURRENT_VER="$(grep -E '^pkgver=' PKGBUILD | head -1 | cut -d= -f2)"
+          echo "target=$TARGET_VER" >> "$GITHUB_OUTPUT"
+          echo "current=$CURRENT_VER" >> "$GITHUB_OUTPUT"
+          if [[ "$TARGET_VER" == "$CURRENT_VER" && -f "tuxixi-terminal-${TARGET_VER}-1-any.pkg.tar.zst" ]]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Already up to date: $TARGET_VER"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "Updating repo: $CURRENT_VER -> $TARGET_VER"
+          fi
+
+      - name: Build package and update pacman DB
+        if: steps.ver.outputs.changed == 'true'
+        env:
+          TARGET_VER: ${{ steps.ver.outputs.target }}
+        run: |
+          useradd -m builder
+          chown -R builder:builder .
+
+          sed -i "s/^pkgver=.*/pkgver=${TARGET_VER}/" PKGBUILD
+          sed -i "s/^pkgrel=.*/pkgrel=1/" PKGBUILD
+
+          rm -f tuxixi-terminal-*.pkg.tar.zst tuxixi-terminal-*.tar.gz tuxixi.db* tuxixi.files* *.old
+
+          su - builder -c "cd '$PWD' && updpkgsums && makepkg -fc"
+
+          rm -f tuxixi-terminal-*.tar.gz
+          repo-add tuxixi.db.tar.gz "tuxixi-terminal-${TARGET_VER}-1-any.pkg.tar.zst"
+          rm -f tuxixi.db tuxixi.files *.old
+          cp tuxixi.db.tar.gz tuxixi.db
+          cp tuxixi.files.tar.gz tuxixi.files
+
+      - name: Commit and push updated repo
+        if: steps.ver.outputs.changed == 'true'
+        env:
+          TARGET_VER: ${{ steps.ver.outputs.target }}
+        run: |
+          git config --global --add safe.directory "$PWD"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Update tuxixi-terminal to v${TARGET_VER}"
+            git push
+          fi
