@@ -1,4 +1,4 @@
-name: Build TUXIXI Pacman Repo
+name: Build TUXIXI Multi-Distro Repo
 
 on:
   workflow_dispatch:
@@ -7,6 +7,11 @@ on:
         description: "Release version to build (leave empty for latest GitHub release)"
         required: false
         default: ""
+      force:
+        description: "Force rebuild even if version matches"
+        type: boolean
+        required: false
+        default: false
   schedule:
     - cron: "0 */6 * * *"
 
@@ -14,16 +19,12 @@ permissions:
   contents: write
 
 jobs:
-  build:
+  check:
     runs-on: ubuntu-latest
-    container:
-      image: archlinux:base-devel
-
+    outputs:
+      target: ${{ steps.ver.outputs.target }}
+      changed: ${{ steps.ver.outputs.changed }}
     steps:
-      - name: Install tools
-        run: |
-          pacman -Sy --noconfirm --needed git curl pacman-contrib python
-
       - name: Checkout tuxixi-repo
         uses: actions/checkout@v4
 
@@ -31,6 +32,7 @@ jobs:
         id: ver
         run: |
           INPUT_VER="${{ github.event.inputs.version }}"
+          FORCE="${{ github.event.inputs.force }}"
           if [[ -n "$INPUT_VER" ]]; then
             TARGET_VER="${INPUT_VER#v}"
           else
@@ -38,21 +40,40 @@ jobs:
               | python3 -c 'import json,sys; print(json.load(sys.stdin)["tag_name"])')"
             TARGET_VER="${TAG#v}"
           fi
-          CURRENT_VER="$(grep -E '^pkgver=' PKGBUILD | head -1 | cut -d= -f2)"
+          CURRENT_VER="$(grep -E '^pkgver=' PKGBUILD | head -1 | cut -d= -f2 || true)"
           echo "target=$TARGET_VER" >> "$GITHUB_OUTPUT"
-          echo "current=$CURRENT_VER" >> "$GITHUB_OUTPUT"
-          if [[ "$TARGET_VER" == "$CURRENT_VER" && -f "tuxixi-terminal-${TARGET_VER}-1-any.pkg.tar.zst" ]]; then
+
+          HAS_ARCH=0
+          HAS_DEB=0
+          HAS_RPM=0
+          [[ -f "tuxixi-terminal-${TARGET_VER}-1-any.pkg.tar.zst" ]] && HAS_ARCH=1
+          [[ -f "apt/tuxixi-terminal_${TARGET_VER}_all.deb" ]] && HAS_DEB=1
+          [[ -f "rpm/tuxixi-terminal-${TARGET_VER}-1.noarch.rpm" ]] && HAS_RPM=1
+
+          if [[ "$FORCE" != "true" && "$TARGET_VER" == "$CURRENT_VER" && "$HAS_ARCH" -eq 1 && "$HAS_DEB" -eq 1 && "$HAS_RPM" -eq 1 ]]; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "Already up to date: $TARGET_VER"
+            echo "All repos (Arch, APT, RPM) are already up to date: $TARGET_VER"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
-            echo "Updating repo: $CURRENT_VER -> $TARGET_VER"
+            echo "Building v${TARGET_VER} (Arch=$HAS_ARCH, DEB=$HAS_DEB, RPM=$HAS_RPM)"
           fi
 
-      - name: Build package and update pacman DB
-        if: steps.ver.outputs.changed == 'true'
+  build-arch:
+    needs: check
+    if: needs.check.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:base-devel
+    steps:
+      - name: Install tools
+        run: pacman -Sy --noconfirm --needed git curl pacman-contrib
+
+      - name: Checkout tuxixi-repo
+        uses: actions/checkout@v4
+
+      - name: Build Arch package and pacman DB
         env:
-          TARGET_VER: ${{ steps.ver.outputs.target }}
+          TARGET_VER: ${{ needs.check.outputs.target }}
         run: |
           useradd -m builder
           chown -R builder:builder .
@@ -61,7 +82,6 @@ jobs:
           sed -i "s/^pkgrel=.*/pkgrel=1/" PKGBUILD
 
           rm -f tuxixi-terminal-*.pkg.tar.zst tuxixi-terminal-*.tar.gz tuxixi.db* tuxixi.files* *.old
-
           su - builder -c "cd '$PWD' && updpkgsums && makepkg -fc"
 
           rm -f tuxixi-terminal-*.tar.gz
@@ -70,16 +90,245 @@ jobs:
           cp tuxixi.db.tar.gz tuxixi.db
           cp tuxixi.files.tar.gz tuxixi.files
 
-      - name: Commit and push updated repo
-        if: steps.ver.outputs.changed == 'true'
-        env:
-          TARGET_VER: ${{ steps.ver.outputs.target }}
+          mkdir -p out-arch
+          cp PKGBUILD "tuxixi-terminal-${TARGET_VER}-1-any.pkg.tar.zst" \
+             tuxixi.db tuxixi.db.tar.gz tuxixi.files tuxixi.files.tar.gz out-arch/
+
+      - name: Upload Arch artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: arch-files
+          path: out-arch/
+
+  build-apt-rpm:
+    needs: check
+    if: needs.check.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install DEB and RPM packaging tools
         run: |
-          git config --global --add safe.directory "$PWD"
+          sudo apt-get update -y
+          sudo apt-get install -y dpkg-dev apt-utils rpm createrepo-c curl
+
+      - name: Download release tarball and stage files
+        env:
+          TARGET_VER: ${{ needs.check.outputs.target }}
+        run: |
+          mkdir -p work/src
+          curl -fSL --retry 3 -o work/release.tar.gz \
+            "https://github.com/Tuxixi-Foundation/TUXIXI-Terminal/releases/download/v${TARGET_VER}/tuxixi_terminal_v${TARGET_VER}.tar.gz"
+          tar -xzf work/release.tar.gz -C work/src
+          SRC_DIR="$(dirname "$(find work/src -maxdepth 3 -type f -name 'main.py' -print -quit)")"
+
+          mkdir -p work/stage/usr/lib/tuxixi/bin \
+                   work/stage/usr/bin \
+                   work/stage/usr/share/icons/hicolor/512x512/apps \
+                   work/stage/usr/share/applications
+
+          install -m644 "$SRC_DIR"/{ui.py,terminal.py,settings.py,themes.py,updater.py,manifest.json,tuxixi-512.png} \
+            work/stage/usr/lib/tuxixi/
+          install -m755 "$SRC_DIR/main.py" work/stage/usr/lib/tuxixi/main.py
+          install -m755 "$SRC_DIR/bin/"* work/stage/usr/lib/tuxixi/bin/
+
+          cat > work/stage/usr/bin/tuxixi-terminal <<'EOF'
+          #!/bin/sh
+          exec python3 /usr/lib/tuxixi/main.py "$@"
+          EOF
+          sed -i 's/^          //' work/stage/usr/bin/tuxixi-terminal
+          chmod 755 work/stage/usr/bin/tuxixi-terminal
+
+          install -m644 "$SRC_DIR/tuxixi-512.png" \
+            work/stage/usr/share/icons/hicolor/512x512/apps/tuxixi-512.png
+          install -m644 "$SRC_DIR/tuxixi-512.png" \
+            work/stage/usr/share/icons/hicolor/512x512/apps/org.tuxixi.Terminal.png
+
+          cat > work/stage/usr/share/applications/org.tuxixi.Terminal.desktop <<EOF
+          [Desktop Entry]
+          Version=1.0
+          Type=Application
+          Name=TUXIXI Terminal
+          Comment=TUXIXI Terminal Emulator v${TARGET_VER}
+          Exec=/usr/bin/tuxixi-terminal
+          Icon=tuxixi-512
+          Terminal=false
+          Categories=System;TerminalEmulator;
+          StartupNotify=true
+          StartupWMClass=org.tuxixi.Terminal
+          EOF
+          sed -i 's/^          //' work/stage/usr/share/applications/org.tuxixi.Terminal.desktop
+          chmod 644 work/stage/usr/share/applications/org.tuxixi.Terminal.desktop
+
+      - name: Build .deb and APT repository
+        env:
+          TARGET_VER: ${{ needs.check.outputs.target }}
+        run: |
+          mkdir -p work/deb/DEBIAN out-apt
+          cp -a work/stage/* work/deb/
+
+          cat > work/deb/DEBIAN/control <<EOF
+          Package: tuxixi-terminal
+          Version: ${TARGET_VER}
+          Section: utils
+          Priority: optional
+          Architecture: all
+          Maintainer: Tuxixi Foundation <tuxixi_team@proton.me>
+          Provides: tuxixi
+          Conflicts: tuxixi
+          Depends: python3, python3-gi, python3-gi-cairo, gir1.2-gtk-4.0, gir1.2-vte-3.91
+          Homepage: https://github.com/Tuxixi-Foundation/TUXIXI-Terminal
+          Description: Customizable Linux terminal emulator
+           Built with Python 3, GTK4, and VTE 3.91.
+          EOF
+          sed -i 's/^          //' work/deb/DEBIAN/control
+
+          dpkg-deb --build --root-owner-group work/deb "out-apt/tuxixi-terminal_${TARGET_VER}_all.deb"
+
+          cd out-apt
+          dpkg-scanpackages --multiversion . > Packages
+          gzip -k -f Packages
+          apt-ftparchive \
+            -o APT::FTPArchive::Release::Origin="Tuxixi Foundation" \
+            -o APT::FTPArchive::Release::Label="TUXIXI Terminal" \
+            -o APT::FTPArchive::Release::Suite="stable" \
+            -o APT::FTPArchive::Release::Codename="tuxixi" \
+            -o APT::FTPArchive::Release::Architectures="all" \
+            release . > Release
+
+      - name: Build .rpm and DNF repository
+        env:
+          TARGET_VER: ${{ needs.check.outputs.target }}
+        run: |
+          mkdir -p "$HOME/rpmbuild"/{BUILD,RPMS,SOURCES,SPECS,SRPMS} out-rpm
+          STAGE_ABS="$(realpath work/stage)"
+
+          cat > "$HOME/rpmbuild/SPECS/tuxixi-terminal.spec" <<EOF
+          Name:           tuxixi-terminal
+          Version:        ${TARGET_VER}
+          Release:        1
+          Summary:        Customizable Linux terminal emulator
+          License:        GPL-3.0-or-later
+          URL:            https://github.com/Tuxixi-Foundation/TUXIXI-Terminal
+          BuildArch:      noarch
+          Requires:       python3, python3-gobject, gtk4, vte291-gtk4
+          Provides:       tuxixi
+
+          %description
+          A customizable Linux terminal emulator built with Python 3, GTK4, and VTE.
+
+          %install
+          mkdir -p %{buildroot}
+          cp -a ${STAGE_ABS}/* %{buildroot}/
+
+          %files
+          /usr/bin/tuxixi-terminal
+          /usr/lib/tuxixi
+          /usr/share/applications/org.tuxixi.Terminal.desktop
+          /usr/share/icons/hicolor/512x512/apps/tuxixi-512.png
+          /usr/share/icons/hicolor/512x512/apps/org.tuxixi.Terminal.png
+          EOF
+          sed -i 's/^          //' "$HOME/rpmbuild/SPECS/tuxixi-terminal.spec"
+
+          rpmbuild -bb "$HOME/rpmbuild/SPECS/tuxixi-terminal.spec"
+          cp "$HOME/rpmbuild/RPMS/noarch/tuxixi-terminal-${TARGET_VER}-1.noarch.rpm" out-rpm/
+          createrepo_c out-rpm/
+
+      - name: Upload APT and RPM artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: apt-rpm-files
+          path: |
+            out-apt/
+            out-rpm/
+
+  test-ubuntu:
+    needs: [check, build-apt-rpm]
+    if: needs.check.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    container:
+      image: ubuntu:24.04
+    steps:
+      - name: Download APT artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: apt-rpm-files
+          path: dl
+
+      - name: Test install via APT on Ubuntu 24.04
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          echo "deb [trusted=yes] file://$PWD/dl/out-apt ./" > /etc/apt/sources.list.d/tuxixi-local.list
+          apt-get update -y
+          apt-get install -y tuxixi-terminal
+          test -x /usr/bin/tuxixi-terminal
+          /usr/lib/tuxixi/bin/tuxixi --version
+          python3 -c "import gi; gi.require_version('Gtk','4.0'); gi.require_version('Vte','3.91'); from gi.repository import Gtk, Vte; print('Ubuntu GTK4+VTE OK')"
+
+  test-fedora:
+    needs: [check, build-apt-rpm]
+    if: needs.check.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    container:
+      image: fedora:latest
+    steps:
+      - name: Download RPM artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: apt-rpm-files
+          path: dl
+
+      - name: Test install via DNF on Fedora
+        run: |
+          cat > /etc/yum.repos.d/tuxixi-local.repo <<EOF
+          [tuxixi-local]
+          name=TUXIXI Local Test
+          baseurl=file://$PWD/dl/out-rpm
+          enabled=1
+          gpgcheck=0
+          EOF
+          dnf install -y tuxixi-terminal
+          test -x /usr/bin/tuxixi-terminal
+          /usr/lib/tuxixi/bin/tuxixi --version
+          python3 -c "import gi; gi.require_version('Gtk','4.0'); gi.require_version('Vte','3.91'); from gi.repository import Gtk, Vte; print('Fedora GTK4+VTE OK')"
+
+  publish:
+    needs: [check, build-arch, build-apt-rpm, test-ubuntu, test-fedora]
+    if: needs.check.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout tuxixi-repo
+        uses: actions/checkout@v4
+
+      - name: Download Arch artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: arch-files
+          path: dl-arch
+
+      - name: Download APT and RPM artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: apt-rpm-files
+          path: dl-apt-rpm
+
+      - name: Assemble repository and push
+        env:
+          TARGET_VER: ${{ needs.check.outputs.target }}
+        run: |
+          rm -f tuxixi-terminal-*.pkg.tar.zst tuxixi.db* tuxixi.files*
+          cp -a dl-arch/* .
+
+          rm -rf apt rpm
+          mkdir -p apt rpm
+          cp -a dl-apt-rpm/out-apt/* apt/
+          cp -a dl-apt-rpm/out-rpm/* rpm/
+          rm -rf dl-arch dl-apt-rpm
+
+          touch .nojekyll
+
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           if ! git diff --cached --quiet; then
-            git commit -m "Update tuxixi-terminal to v${TARGET_VER}"
+            git commit -m "Update tuxixi-terminal to v${TARGET_VER} (Arch, APT, RPM)"
             git push
           fi
