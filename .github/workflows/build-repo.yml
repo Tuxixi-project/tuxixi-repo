@@ -3,12 +3,8 @@ name: Build TUXIXI Multi-Distro Repo
 on:
   workflow_dispatch:
     inputs:
-      version:
-        description: "Release version to build (leave empty for latest GitHub release)"
-        required: false
-        default: ""
       force:
-        description: "Force rebuild even if version matches"
+        description: "Force rebuild from main branch even if commit matches"
         type: boolean
         required: false
         default: false
@@ -22,41 +18,45 @@ jobs:
   check:
     runs-on: ubuntu-latest
     outputs:
-      target: ${{ steps.ver.outputs.target }}
+      target_ver: ${{ steps.ver.outputs.target_ver }}
+      target_rel: ${{ steps.ver.outputs.target_rel }}
+      target_commit: ${{ steps.ver.outputs.target_commit }}
       changed: ${{ steps.ver.outputs.changed }}
     steps:
       - name: Checkout tuxixi-repo
         uses: actions/checkout@v4
 
-      - name: Resolve target version
+      - name: Check latest commit and version on TUXIXI-Terminal main branch
         id: ver
         run: |
-          INPUT_VER="${{ github.event.inputs.version }}"
           FORCE="${{ github.event.inputs.force }}"
-          if [[ -n "$INPUT_VER" ]]; then
-            TARGET_VER="${INPUT_VER#v}"
-          else
-            TAG="$(curl -fsSL "https://api.github.com/repos/Tuxixi-Foundation/TUXIXI-Terminal/releases/latest" \
-              | python3 -c 'import json,sys; print(json.load(sys.stdin)["tag_name"])')"
-            TARGET_VER="${TAG#v}"
-          fi
+          TARGET_COMMIT="$(curl -fsSL "https://api.github.com/repos/Tuxixi-Foundation/TUXIXI-Terminal/commits/main" \
+            | python3 -c 'import json,sys; print(json.load(sys.stdin)["sha"])')"
+          TARGET_VER="$(curl -fsSL "https://raw.githubusercontent.com/Tuxixi-Foundation/TUXIXI-Terminal/${TARGET_COMMIT}/manifest.json" \
+            | python3 -c 'import json,sys; print(json.load(sys.stdin)["version"])')"
+
           CURRENT_VER="$(grep -E '^pkgver=' PKGBUILD | head -1 | cut -d= -f2 || true)"
-          echo "target=$TARGET_VER" >> "$GITHUB_OUTPUT"
+          CURRENT_REL="$(grep -E '^pkgrel=' PKGBUILD | head -1 | cut -d= -f2 || echo 0)"
+          CURRENT_COMMIT="$(grep -E '^_commit=' PKGBUILD | head -1 | cut -d= -f2 || true)"
 
-          HAS_ARCH=0
-          HAS_DEB=0
-          HAS_RPM=0
-          [[ -f "tuxixi-terminal-${TARGET_VER}-1-any.pkg.tar.zst" ]] && HAS_ARCH=1
-          [[ -f "apt/tuxixi-terminal_${TARGET_VER}_all.deb" ]] && HAS_DEB=1
-          [[ -f "rpm/tuxixi-terminal-${TARGET_VER}-1.noarch.rpm" ]] && HAS_RPM=1
-
-          if [[ "$FORCE" != "true" && "$TARGET_VER" == "$CURRENT_VER" && "$HAS_ARCH" -eq 1 && "$HAS_DEB" -eq 1 && "$HAS_RPM" -eq 1 ]]; then
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "All repos (Arch, APT, RPM) are already up to date: $TARGET_VER"
+          if [[ "$TARGET_VER" == "$CURRENT_VER" ]]; then
+            if [[ "$TARGET_COMMIT" == "$CURRENT_COMMIT" && "$FORCE" != "true" ]]; then
+              TARGET_REL="$CURRENT_REL"
+              CHANGED="false"
+            else
+              TARGET_REL="$((CURRENT_REL + 1))"
+              CHANGED="true"
+            fi
           else
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-            echo "Building v${TARGET_VER} (Arch=$HAS_ARCH, DEB=$HAS_DEB, RPM=$HAS_RPM)"
+            TARGET_REL="1"
+            CHANGED="true"
           fi
+
+          echo "target_ver=$TARGET_VER" >> "$GITHUB_OUTPUT"
+          echo "target_rel=$TARGET_REL" >> "$GITHUB_OUTPUT"
+          echo "target_commit=$TARGET_COMMIT" >> "$GITHUB_OUTPUT"
+          echo "changed=$CHANGED" >> "$GITHUB_OUTPUT"
+          echo "Main commit: $TARGET_COMMIT | v${TARGET_VER}-${TARGET_REL} | changed=$CHANGED"
 
   build-arch:
     needs: check
@@ -71,27 +71,31 @@ jobs:
       - name: Checkout tuxixi-repo
         uses: actions/checkout@v4
 
-      - name: Build Arch package and pacman DB
+      - name: Build Arch package and pacman DB from main commit
         env:
-          TARGET_VER: ${{ needs.check.outputs.target }}
+          TARGET_VER: ${{ needs.check.outputs.target_ver }}
+          TARGET_REL: ${{ needs.check.outputs.target_rel }}
+          TARGET_COMMIT: ${{ needs.check.outputs.target_commit }}
         run: |
           useradd -m builder
           chown -R builder:builder .
 
           sed -i "s/^pkgver=.*/pkgver=${TARGET_VER}/" PKGBUILD
-          sed -i "s/^pkgrel=.*/pkgrel=1/" PKGBUILD
+          sed -i "s/^pkgrel=.*/pkgrel=${TARGET_REL}/" PKGBUILD
+          sed -i "s/^_commit=.*/_commit=${TARGET_COMMIT}/" PKGBUILD
 
           rm -f tuxixi-terminal-*.pkg.tar.zst tuxixi-terminal-*.tar.gz tuxixi.db* tuxixi.files* *.old
           su - builder -c "cd '$PWD' && updpkgsums && makepkg -fcd"
 
           rm -f tuxixi-terminal-*.tar.gz
-          repo-add tuxixi.db.tar.gz "tuxixi-terminal-${TARGET_VER}-1-any.pkg.tar.zst"
+          PKG_FILE="tuxixi-terminal-${TARGET_VER}-${TARGET_REL}-any.pkg.tar.zst"
+          repo-add tuxixi.db.tar.gz "$PKG_FILE"
           rm -f tuxixi.db tuxixi.files *.old
           cp tuxixi.db.tar.gz tuxixi.db
           cp tuxixi.files.tar.gz tuxixi.files
 
           mkdir -p out-arch
-          cp PKGBUILD "tuxixi-terminal-${TARGET_VER}-1-any.pkg.tar.zst" \
+          cp PKGBUILD "$PKG_FILE" \
              tuxixi.db tuxixi.db.tar.gz tuxixi.files tuxixi.files.tar.gz out-arch/
 
       - name: Upload Arch artifact
@@ -110,14 +114,15 @@ jobs:
           sudo apt-get update -y
           sudo apt-get install -y dpkg-dev apt-utils rpm createrepo-c curl
 
-      - name: Download release tarball and stage files
+      - name: Download main branch commit and stage files
         env:
-          TARGET_VER: ${{ needs.check.outputs.target }}
+          TARGET_VER: ${{ needs.check.outputs.target_ver }}
+          TARGET_COMMIT: ${{ needs.check.outputs.target_commit }}
         run: |
           mkdir -p work/src
-          curl -fSL --retry 3 -o work/release.tar.gz \
-            "https://github.com/Tuxixi-Foundation/TUXIXI-Terminal/releases/download/v${TARGET_VER}/tuxixi_terminal_v${TARGET_VER}.tar.gz"
-          tar -xzf work/release.tar.gz -C work/src
+          curl -fSL --retry 3 -o work/source.tar.gz \
+            "https://github.com/Tuxixi-Foundation/TUXIXI-Terminal/archive/${TARGET_COMMIT}.tar.gz"
+          tar -xzf work/source.tar.gz -C work/src
           SRC_DIR="$(dirname "$(find work/src -maxdepth 3 -type f -name 'main.py' -print -quit)")"
 
           mkdir -p work/stage/usr/lib/tuxixi/bin \
@@ -134,7 +139,6 @@ jobs:
           #!/bin/sh
           exec python3 /usr/lib/tuxixi/main.py "$@"
           EOF
-          sed -i 's/^          //' work/stage/usr/bin/tuxixi-terminal
           chmod 755 work/stage/usr/bin/tuxixi-terminal
 
           install -m644 "$SRC_DIR/tuxixi-512.png" \
@@ -155,19 +159,19 @@ jobs:
           StartupNotify=true
           StartupWMClass=org.tuxixi.Terminal
           EOF
-          sed -i 's/^          //' work/stage/usr/share/applications/org.tuxixi.Terminal.desktop
           chmod 644 work/stage/usr/share/applications/org.tuxixi.Terminal.desktop
 
       - name: Build .deb and APT repository
         env:
-          TARGET_VER: ${{ needs.check.outputs.target }}
+          TARGET_VER: ${{ needs.check.outputs.target_ver }}
+          TARGET_REL: ${{ needs.check.outputs.target_rel }}
         run: |
           mkdir -p work/deb/DEBIAN out-apt
           cp -a work/stage/* work/deb/
 
           cat > work/deb/DEBIAN/control <<EOF
           Package: tuxixi-terminal
-          Version: ${TARGET_VER}
+          Version: ${TARGET_VER}-${TARGET_REL}
           Section: utils
           Priority: optional
           Architecture: all
@@ -179,9 +183,8 @@ jobs:
           Description: Customizable Linux terminal emulator
            Built with Python 3, GTK4, and VTE 3.91.
           EOF
-          sed -i 's/^          //' work/deb/DEBIAN/control
 
-          dpkg-deb --build --root-owner-group work/deb "out-apt/tuxixi-terminal_${TARGET_VER}_all.deb"
+          dpkg-deb --build --root-owner-group work/deb "out-apt/tuxixi-terminal_${TARGET_VER}-${TARGET_REL}_all.deb"
 
           cd out-apt
           dpkg-scanpackages --multiversion . > Packages
@@ -196,7 +199,8 @@ jobs:
 
       - name: Build .rpm and DNF repository
         env:
-          TARGET_VER: ${{ needs.check.outputs.target }}
+          TARGET_VER: ${{ needs.check.outputs.target_ver }}
+          TARGET_REL: ${{ needs.check.outputs.target_rel }}
         run: |
           mkdir -p "$HOME/rpmbuild"/{BUILD,RPMS,SOURCES,SPECS,SRPMS} out-rpm
           STAGE_ABS="$(realpath work/stage)"
@@ -204,7 +208,7 @@ jobs:
           cat > "$HOME/rpmbuild/SPECS/tuxixi-terminal.spec" <<EOF
           Name:           tuxixi-terminal
           Version:        ${TARGET_VER}
-          Release:        1
+          Release:        ${TARGET_REL}
           Summary:        Customizable Linux terminal emulator
           License:        GPL-3.0-or-later
           URL:            https://github.com/Tuxixi-Foundation/TUXIXI-Terminal
@@ -226,10 +230,9 @@ jobs:
           /usr/share/icons/hicolor/512x512/apps/tuxixi-512.png
           /usr/share/icons/hicolor/512x512/apps/org.tuxixi.Terminal.png
           EOF
-          sed -i 's/^          //' "$HOME/rpmbuild/SPECS/tuxixi-terminal.spec"
 
           rpmbuild -bb "$HOME/rpmbuild/SPECS/tuxixi-terminal.spec"
-          cp "$HOME/rpmbuild/RPMS/noarch/tuxixi-terminal-${TARGET_VER}-1.noarch.rpm" out-rpm/
+          cp "$HOME/rpmbuild/RPMS/noarch/tuxixi-terminal-${TARGET_VER}-${TARGET_REL}.noarch.rpm" out-rpm/
           createrepo_c out-rpm/
 
       - name: Upload APT and RPM artifacts
@@ -312,7 +315,8 @@ jobs:
 
       - name: Assemble repository and push
         env:
-          TARGET_VER: ${{ needs.check.outputs.target }}
+          TARGET_VER: ${{ needs.check.outputs.target_ver }}
+          TARGET_REL: ${{ needs.check.outputs.target_rel }}
         run: |
           rm -f tuxixi-terminal-*.pkg.tar.zst tuxixi.db* tuxixi.files*
           cp -a dl-arch/* .
@@ -329,6 +333,6 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           if ! git diff --cached --quiet; then
-            git commit -m "Update tuxixi-terminal to v${TARGET_VER} (Arch, APT, RPM)"
+            git commit -m "Update tuxixi-terminal to v${TARGET_VER}-${TARGET_REL} (Arch, APT, RPM)"
             git push
           fi
