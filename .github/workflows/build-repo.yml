@@ -82,7 +82,7 @@ jobs:
           sed -i "s/^pkgrel=.*/pkgrel=1/" PKGBUILD
 
           rm -f tuxixi-terminal-*.pkg.tar.zst tuxixi-terminal-*.tar.gz tuxixi.db* tuxixi.files* *.old
-          su - builder -c "cd '$PWD' && updpkgsums && makepkg -fc"
+          su - builder -c "cd '$PWD' && updpkgsums && makepkg -fcd"
 
           rm -f tuxixi-terminal-*.tar.gz
           repo-add tuxixi.db.tar.gz "tuxixi-terminal-${TARGET_VER}-1-any.pkg.tar.zst"
