@@ -1,0 +1,22 @@
+Architectures: all
+Codename: tuxixi
+Date: Sun, 06 Dec 2026 07:12:35 +0000
+Label: TUXIXI Terminal
+Origin: Tuxixi Foundation
+Suite: stable
+MD5Sum:
+ bed619a3bb3336a048873d9f6554dcb5              633 Packages
+ 5e8ab78f46cfd11468b72bf0d2cf1597              462 Packages.gz
+ 0204f070d5d310f1491859e432fff51b              137 Release
+SHA1:
+ 3fb28d982395039ebc14a8b84c84b2b782e43385              633 Packages
+ 909b3abf91d8838fa87470b9e301ee426a79640f              462 Packages.gz
+ 5f747439df8c6c34beb5349f7930c0cec88230a4              137 Release
+SHA256:
+ bc10afe65d874377d4062f7b20d71d7e466fa2212d7617cee1c2f8fd720940dd              633 Packages
+ e858b67f130f6cf1ae4f4316fdfaf5943d2b0004f7788cc3d76d896916bbea87              462 Packages.gz
+ 5362cc94c1ecc98e5059f355b970fea0585dd8033bfcc16a410f6ff3a24245e7              137 Release
+SHA512:
+ 97f8871a371857cba208aca2e0b77208f9216b2d21313639cd2cd71f4a4c5ebf8f40f29a2040aa5ee303f075ab1d6106a55cb61002c9f45b9b5bcb759a034550              633 Packages
+ 5ec1a1cebe2712ddf0c88d0191b895985cfe2948e2d8a0ee6299b07e96c16a8d5f41f11cf8820892c7cdeae8bca29f0821c65c9441db4048620a8b242f7dd2d0              462 Packages.gz
+ 682c8a092372386038651e0404a0278fb7b626a4e719fc88fe59a76d45784a6a1fef622fc09c0a22cb006b4d24a8241de22fccf3790c353c1e107d8c2ba6abb1              137 Release

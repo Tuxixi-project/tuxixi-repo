@@ -1,0 +1,18 @@
+Package: tuxixi-terminal
+Version: 2.1.2
+Architecture: all
+Maintainer: Tuxixi Foundation <tuxixi_team@proton.me>
+Depends: python3, python3-gi, python3-gi-cairo, gir1.2-gtk-4.0, gir1.2-vte-3.91
+Conflicts: tuxixi
+Provides: tuxixi
+Filename: ./tuxixi-terminal_2.1.2_all.deb
+Size: 128354
+MD5sum: 789a1a5075618c95b3b557de1d733683
+SHA1: 4aef46462f5a447654eeab75e9e387ce400ab4fd
+SHA256: 5a165f757a6b017c827da3bf4462239973fbc8871c473db46c1291a1164ed344
+Section: utils
+Priority: optional
+Homepage: https://github.com/Tuxixi-Foundation/TUXIXI-Terminal
+Description: Customizable Linux terminal emulator
+ Built with Python 3, GTK4, and VTE 3.91.
+
