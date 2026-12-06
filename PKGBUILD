@@ -2,7 +2,7 @@
 pkgname=tuxixi-terminal
 pkgver=2.1.2
 pkgrel=1
-pkgdesc="A lightweight, customizable Linux terminal emulator built with Python 3, GTK4, and VTE"
+pkgdesc="A customizable Linux terminal emulator built with Python 3, GTK4, and VTE"
 arch=('any')
 url="https://github.com/Tuxixi-Foundation/TUXIXI-Terminal"
 license=('GPL-3.0-or-later')
