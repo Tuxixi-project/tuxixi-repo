@@ -127,10 +127,9 @@ jobs:
 
           mkdir -p work/stage/usr/lib/tuxixi/bin \
                    work/stage/usr/bin \
-                   work/stage/usr/share/icons/hicolor/512x512/apps \
                    work/stage/usr/share/applications
 
-          install -m644 "$SRC_DIR"/{ui.py,terminal.py,settings.py,themes.py,updater.py,manifest.json,tuxixi-512.png} \
+          install -m644 "$SRC_DIR"/{ui.py,terminal.py,settings.py,themes.py,updater.py,manifest.json} \
             work/stage/usr/lib/tuxixi/
           install -m755 "$SRC_DIR/main.py" work/stage/usr/lib/tuxixi/main.py
           install -m755 "$SRC_DIR/bin/"* work/stage/usr/lib/tuxixi/bin/
@@ -141,10 +140,23 @@ jobs:
           EOF
           chmod 755 work/stage/usr/bin/tuxixi-terminal
 
-          install -m644 "$SRC_DIR/tuxixi-512.png" \
-            work/stage/usr/share/icons/hicolor/512x512/apps/tuxixi-512.png
-          install -m644 "$SRC_DIR/tuxixi-512.png" \
-            work/stage/usr/share/icons/hicolor/512x512/apps/org.tuxixi.Terminal.png
+          ICON_NAME="tuxixi"
+          if [ -f "$SRC_DIR/tuxixi.svg" ]; then
+            install -m644 "$SRC_DIR/tuxixi.svg" work/stage/usr/lib/tuxixi/tuxixi.svg
+            mkdir -p work/stage/usr/share/icons/hicolor/scalable/apps
+            install -m644 "$SRC_DIR/tuxixi.svg" \
+              work/stage/usr/share/icons/hicolor/scalable/apps/tuxixi.svg
+            install -m644 "$SRC_DIR/tuxixi.svg" \
+              work/stage/usr/share/icons/hicolor/scalable/apps/org.tuxixi.Terminal.svg
+          elif [ -f "$SRC_DIR/tuxixi-512.png" ]; then
+            ICON_NAME="tuxixi-512"
+            install -m644 "$SRC_DIR/tuxixi-512.png" work/stage/usr/lib/tuxixi/tuxixi-512.png
+            mkdir -p work/stage/usr/share/icons/hicolor/512x512/apps
+            install -m644 "$SRC_DIR/tuxixi-512.png" \
+              work/stage/usr/share/icons/hicolor/512x512/apps/tuxixi-512.png
+            install -m644 "$SRC_DIR/tuxixi-512.png" \
+              work/stage/usr/share/icons/hicolor/512x512/apps/org.tuxixi.Terminal.png
+          fi
 
           cat > work/stage/usr/share/applications/org.tuxixi.Terminal.desktop <<EOF
           [Desktop Entry]
@@ -153,7 +165,7 @@ jobs:
           Name=TUXIXI Terminal
           Comment=TUXIXI Terminal Emulator v${TARGET_VER}
           Exec=/usr/bin/tuxixi-terminal
-          Icon=tuxixi-512
+          Icon=${ICON_NAME}
           Terminal=false
           Categories=System;TerminalEmulator;
           StartupNotify=true
@@ -227,8 +239,7 @@ jobs:
           /usr/bin/tuxixi-terminal
           /usr/lib/tuxixi
           /usr/share/applications/org.tuxixi.Terminal.desktop
-          /usr/share/icons/hicolor/512x512/apps/tuxixi-512.png
-          /usr/share/icons/hicolor/512x512/apps/org.tuxixi.Terminal.png
+          /usr/share/icons/hicolor/*
           EOF
 
           rpmbuild -bb "$HOME/rpmbuild/SPECS/tuxixi-terminal.spec"
