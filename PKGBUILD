@@ -1,8 +1,8 @@
 # Maintainer: Tuxixi Foundation <tuxixi_team@proton.me>
 pkgname=tuxixi-terminal
-pkgver=2.1.2
-pkgrel=3
-_commit=928525bc89aebdf07f9b4f5ddcc9bbafaddb69e8
+pkgver=2.2.0
+pkgrel=1
+_commit=main
 pkgdesc="A customizable Linux terminal emulator built with Python 3, GTK4, and VTE"
 arch=('any')
 url="https://github.com/Tuxixi-Foundation/TUXIXI-Terminal"
@@ -11,14 +11,14 @@ depends=('python' 'python-gobject' 'gtk4' 'vte4')
 provides=('tuxixi')
 conflicts=('tuxixi')
 source=("${pkgname}-${pkgver}-${pkgrel}.tar.gz::${url}/archive/${_commit}.tar.gz")
-sha256sums=('da3ba4941ac64afe14cd651615ae9e109d52138e1792b19e19d46185cee89b81')
+sha256sums=('SKIP')
 
 package() {
     local src_dir
     src_dir="$(dirname "$(find "$srcdir" -maxdepth 3 -type f -name "main.py" -print -quit)")"
 
     install -d "$pkgdir/usr/lib/tuxixi/bin"
-    install -m644 "$src_dir"/{ui.py,terminal.py,settings.py,themes.py,updater.py,manifest.json,tuxixi-512.png} \
+    install -m644 "$src_dir"/{ui.py,terminal.py,settings.py,themes.py,updater.py,manifest.json} \
         "$pkgdir/usr/lib/tuxixi/"
     install -m755 "$src_dir/main.py" "$pkgdir/usr/lib/tuxixi/main.py"
     install -m755 "$src_dir/bin/"* "$pkgdir/usr/lib/tuxixi/bin/"
@@ -30,10 +30,21 @@ exec python3 /usr/lib/tuxixi/main.py "$@"
 EOF
     chmod 755 "$pkgdir/usr/bin/tuxixi-terminal"
 
-    install -Dm644 "$src_dir/tuxixi-512.png" \
-        "$pkgdir/usr/share/icons/hicolor/512x512/apps/tuxixi-512.png"
-    install -Dm644 "$src_dir/tuxixi-512.png" \
-        "$pkgdir/usr/share/icons/hicolor/512x512/apps/org.tuxixi.Terminal.png"
+    local icon_name="tuxixi"
+    if [ -f "$src_dir/tuxixi.svg" ]; then
+        install -m644 "$src_dir/tuxixi.svg" "$pkgdir/usr/lib/tuxixi/tuxixi.svg"
+        install -Dm644 "$src_dir/tuxixi.svg" \
+            "$pkgdir/usr/share/icons/hicolor/scalable/apps/tuxixi.svg"
+        install -Dm644 "$src_dir/tuxixi.svg" \
+            "$pkgdir/usr/share/icons/hicolor/scalable/apps/org.tuxixi.Terminal.svg"
+    elif [ -f "$src_dir/tuxixi-512.png" ]; then
+        icon_name="tuxixi-512"
+        install -m644 "$src_dir/tuxixi-512.png" "$pkgdir/usr/lib/tuxixi/tuxixi-512.png"
+        install -Dm644 "$src_dir/tuxixi-512.png" \
+            "$pkgdir/usr/share/icons/hicolor/512x512/apps/tuxixi-512.png"
+        install -Dm644 "$src_dir/tuxixi-512.png" \
+            "$pkgdir/usr/share/icons/hicolor/512x512/apps/org.tuxixi.Terminal.png"
+    fi
 
     install -d "$pkgdir/usr/share/applications"
     cat > "$pkgdir/usr/share/applications/org.tuxixi.Terminal.desktop" <<EOF
@@ -43,7 +54,7 @@ Type=Application
 Name=TUXIXI Terminal
 Comment=TUXIXI Terminal Emulator v${pkgver}
 Exec=/usr/bin/tuxixi-terminal
-Icon=tuxixi-512
+Icon=${icon_name}
 Terminal=false
 Categories=System;TerminalEmulator;
 StartupNotify=true
