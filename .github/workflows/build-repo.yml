@@ -76,6 +76,7 @@ jobs:
           TARGET_VER: ${{ needs.check.outputs.target_ver }}
           TARGET_REL: ${{ needs.check.outputs.target_rel }}
           TARGET_COMMIT: ${{ needs.check.outputs.target_commit }}
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
         run: |
           useradd -m builder
           chown -R builder:builder .
@@ -84,19 +85,31 @@ jobs:
           sed -i "s/^pkgrel=.*/pkgrel=${TARGET_REL}/" PKGBUILD
           sed -i "s/^_commit=.*/_commit=${TARGET_COMMIT}/" PKGBUILD
 
-          rm -f tuxixi-terminal-*.pkg.tar.zst tuxixi-terminal-*.tar.gz tuxixi.db* tuxixi.files* *.old
+          rm -f tuxixi-terminal-*.pkg.tar.zst* tuxixi-terminal-*.tar.gz tuxixi.db* tuxixi.files* *.old
           su - builder -c "cd '$PWD' && updpkgsums && makepkg -fcd"
 
           rm -f tuxixi-terminal-*.tar.gz
           PKG_FILE="tuxixi-terminal-${TARGET_VER}-${TARGET_REL}-any.pkg.tar.zst"
+
+          if [ -n "${GPG_PRIVATE_KEY:-}" ]; then
+            printf '%s\n' "$GPG_PRIVATE_KEY" | gpg --batch --import
+            gpg --batch --yes --detach-sign --output "${PKG_FILE}.sig" "$PKG_FILE"
+          fi
+
           repo-add tuxixi.db.tar.gz "$PKG_FILE"
           rm -f tuxixi.db tuxixi.files *.old
           cp tuxixi.db.tar.gz tuxixi.db
           cp tuxixi.files.tar.gz tuxixi.files
 
+          if [ -n "${GPG_PRIVATE_KEY:-}" ]; then
+            gpg --batch --yes --detach-sign --output tuxixi.db.tar.gz.sig tuxixi.db.tar.gz
+            cp tuxixi.db.tar.gz.sig tuxixi.db.sig
+          fi
+
           mkdir -p out-arch
           cp PKGBUILD "$PKG_FILE" \
              tuxixi.db tuxixi.db.tar.gz tuxixi.files tuxixi.files.tar.gz out-arch/
+          cp -f *.sig out-arch/ 2>/dev/null || true
 
       - name: Upload Arch artifact
         uses: actions/upload-artifact@v4
@@ -112,7 +125,26 @@ jobs:
       - name: Install DEB and RPM packaging tools
         run: |
           sudo apt-get update -y
-          sudo apt-get install -y dpkg-dev apt-utils rpm createrepo-c curl
+          sudo apt-get install -y dpkg-dev apt-utils rpm createrepo-c curl gnupg
+
+      - name: Import GPG key and export public keys
+        id: gpg
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+        run: |
+          mkdir -p out-gpg
+          if [ -n "${GPG_PRIVATE_KEY:-}" ]; then
+            printf '%s\n' "$GPG_PRIVATE_KEY" | gpg --batch --import
+            FPR="$(gpg --with-colons --list-secret-keys | awk -F: '/^fpr:/ {print $10; exit}')"
+            gpg --armor --export "$FPR" > out-gpg/tuxixi.asc
+            gpg --export "$FPR" > out-gpg/tuxixi.gpg
+            echo "fpr=$FPR" >> "$GITHUB_OUTPUT"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+            echo "Imported GPG key: $FPR"
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "GPG_PRIVATE_KEY secret not set; building unsigned repositories."
+          fi
 
       - name: Download main branch commit and stage files
         env:
@@ -177,6 +209,8 @@ jobs:
         env:
           TARGET_VER: ${{ needs.check.outputs.target_ver }}
           TARGET_REL: ${{ needs.check.outputs.target_rel }}
+          GPG_SIGNED: ${{ steps.gpg.outputs.signed }}
+          GPG_FPR: ${{ steps.gpg.outputs.fpr }}
         run: |
           mkdir -p work/deb/DEBIAN out-apt
           cp -a work/stage/* work/deb/
@@ -209,10 +243,17 @@ jobs:
             -o APT::FTPArchive::Release::Architectures="all" \
             release . > Release
 
+          if [ "$GPG_SIGNED" = "true" ]; then
+            gpg --batch --yes --digest-algo SHA256 -u "$GPG_FPR" -abs -o Release.gpg Release
+            gpg --batch --yes --digest-algo SHA256 -u "$GPG_FPR" --clearsign -o InRelease Release
+          fi
+
       - name: Build .rpm and DNF repository
         env:
           TARGET_VER: ${{ needs.check.outputs.target_ver }}
           TARGET_REL: ${{ needs.check.outputs.target_rel }}
+          GPG_SIGNED: ${{ steps.gpg.outputs.signed }}
+          GPG_FPR: ${{ steps.gpg.outputs.fpr }}
         run: |
           mkdir -p "$HOME/rpmbuild"/{BUILD,RPMS,SOURCES,SPECS,SRPMS} out-rpm
           STAGE_ABS="$(realpath work/stage)"
@@ -243,8 +284,23 @@ jobs:
           EOF
 
           rpmbuild -bb "$HOME/rpmbuild/SPECS/tuxixi-terminal.spec"
-          cp "$HOME/rpmbuild/RPMS/noarch/tuxixi-terminal-${TARGET_VER}-${TARGET_REL}.noarch.rpm" out-rpm/
+          RPM_FILE="out-rpm/tuxixi-terminal-${TARGET_VER}-${TARGET_REL}.noarch.rpm"
+          cp "$HOME/rpmbuild/RPMS/noarch/tuxixi-terminal-${TARGET_VER}-${TARGET_REL}.noarch.rpm" "$RPM_FILE"
+
+          if [ "$GPG_SIGNED" = "true" ]; then
+            rpmsign \
+              --define "_gpg_name ${GPG_FPR}" \
+              --define "__gpg /usr/bin/gpg" \
+              --define "__gpg_sign_cmd %{__gpg} --batch --no-tty --no-armor --no-secmem-warning -u %{_gpg_name} -sbo %{__signature_filename} %{__plaintext_filename}" \
+              --addsign "$RPM_FILE"
+          fi
+
           createrepo_c out-rpm/
+
+          if [ "$GPG_SIGNED" = "true" ]; then
+            gpg --batch --yes --digest-algo SHA256 -u "$GPG_FPR" --detach-sign --armor \
+              -o out-rpm/repodata/repomd.xml.asc out-rpm/repodata/repomd.xml
+          fi
 
       - name: Upload APT and RPM artifacts
         uses: actions/upload-artifact@v4
@@ -253,6 +309,7 @@ jobs:
           path: |
             out-apt/
             out-rpm/
+            out-gpg/
 
   test-ubuntu:
     needs: [check, build-apt-rpm]
@@ -270,7 +327,13 @@ jobs:
       - name: Test install via APT on Ubuntu 24.04
         run: |
           export DEBIAN_FRONTEND=noninteractive
-          echo "deb [trusted=yes] file://$PWD/dl/out-apt ./" > /etc/apt/sources.list.d/tuxixi-local.list
+          if [ -f dl/out-gpg/tuxixi.gpg ]; then
+            install -Dm644 dl/out-gpg/tuxixi.gpg /usr/share/keyrings/tuxixi.gpg
+            echo "deb [signed-by=/usr/share/keyrings/tuxixi.gpg] file://$PWD/dl/out-apt ./" > /etc/apt/sources.list.d/tuxixi-local.list
+            echo "Testing GPG-verified APT repository..."
+          else
+            echo "deb [trusted=yes] file://$PWD/dl/out-apt ./" > /etc/apt/sources.list.d/tuxixi-local.list
+          fi
           apt-get update -y
           apt-get install -y tuxixi-terminal
           test -x /usr/bin/tuxixi-terminal
@@ -292,13 +355,27 @@ jobs:
 
       - name: Test install via DNF on Fedora
         run: |
-          cat > /etc/yum.repos.d/tuxixi-local.repo <<EOF
+          if [ -f dl/out-gpg/tuxixi.asc ]; then
+            rpm --import dl/out-gpg/tuxixi.asc
+            cat > /etc/yum.repos.d/tuxixi-local.repo <<EOF
+          [tuxixi-local]
+          name=TUXIXI Local Test
+          baseurl=file://$PWD/dl/out-rpm
+          enabled=1
+          gpgcheck=1
+          repo_gpgcheck=1
+          gpgkey=file://$PWD/dl/out-gpg/tuxixi.asc
+          EOF
+            echo "Testing GPG-verified DNF repository..."
+          else
+            cat > /etc/yum.repos.d/tuxixi-local.repo <<EOF
           [tuxixi-local]
           name=TUXIXI Local Test
           baseurl=file://$PWD/dl/out-rpm
           enabled=1
           gpgcheck=0
           EOF
+          fi
           dnf install -y tuxixi-terminal
           test -x /usr/bin/tuxixi-terminal
           /usr/lib/tuxixi/bin/tuxixi --version
@@ -329,13 +406,17 @@ jobs:
           TARGET_VER: ${{ needs.check.outputs.target_ver }}
           TARGET_REL: ${{ needs.check.outputs.target_rel }}
         run: |
-          rm -f tuxixi-terminal-*.pkg.tar.zst tuxixi.db* tuxixi.files*
+          rm -f tuxixi-terminal-*.pkg.tar.zst* tuxixi.db* tuxixi.files*
           cp -a dl-arch/* .
 
           rm -rf apt rpm
           mkdir -p apt rpm
           cp -a dl-apt-rpm/out-apt/* apt/
           cp -a dl-apt-rpm/out-rpm/* rpm/
+          if [ -f dl-apt-rpm/out-gpg/tuxixi.gpg ]; then
+            cp -f dl-apt-rpm/out-gpg/tuxixi.gpg tuxixi.gpg
+            cp -f dl-apt-rpm/out-gpg/tuxixi.asc tuxixi.asc
+          fi
           rm -rf dl-arch dl-apt-rpm
 
           touch .nojekyll
