@@ -1,39 +1,46 @@
 # TUXIXI Linux Package Repository
 
-Official package repository for **TUXIXI Terminal** supporting **Arch Linux (`pacman`)**, **Debian / Ubuntu (`apt` & `.deb`)**, and **Fedora (`dnf` & `.rpm`)**.
+Official **GPG-signed** package repository for **TUXIXI Terminal** supporting **Arch Linux (`pacman`)**, **Debian / Ubuntu (`apt` & `.deb`)**, and **Fedora (`dnf` & `.rpm`)**.
+
+- **GPG Key Fingerprint:** `6837F2E5B5B8A494F8BD6432ED66FD53AD903375`
+- **Public Key (ASCII):** `https://tuxixi-project.github.io/tuxixi-repo/tuxixi.asc`
+- **Public Key (Keyring):** `https://tuxixi-project.github.io/tuxixi-repo/tuxixi.gpg`
 
 ---
 
 ## Arch Linux / CachyOS / EndeavourOS / Manjaro (`pacman`)
 
-### 1. Add the repository (once)
+### 1. Import and trust the GPG key (once)
+```bash
+curl -fsSL https://tuxixi-project.github.io/tuxixi-repo/tuxixi.asc | sudo pacman-key --add -
+sudo pacman-key --lsign-key 6837F2E5B5B8A494F8BD6432ED66FD53AD903375
+```
+
+### 2. Add the repository (once)
 ```bash
 sudo tee -a /etc/pacman.conf <<'EOF'
 
 [tuxixi]
-SigLevel = Optional TrustAll
+SigLevel = Required DatabaseRequired
 Server = https://tuxixi-project.github.io/tuxixi-repo/
 EOF
 ```
 
-### 2. Install
+### 3. Install
 ```bash
 sudo pacman -Sy tuxixi-terminal
 ```
 *(Or `sudo pacman -Sy tuxixi` · Update: `sudo pacman -Syu` · Remove: `sudo pacman -R tuxixi-terminal`)*
 
-**Direct install (without editing `pacman.conf`):**
-```bash
-sudo pacman -U https://tuxixi-project.github.io/tuxixi-repo/tuxixi-terminal-2.1.2-1-any.pkg.tar.zst
-```
-
 ---
 
 ## Debian / Ubuntu / Linux Mint / Pop!_OS (`apt` & `.deb`)
 
-### 1. Add the repository (once)
+### 1. Import the GPG key and add the repository (once)
 ```bash
-echo "deb [trusted=yes] https://tuxixi-project.github.io/tuxixi-repo/apt/ ./" | sudo tee /etc/apt/sources.list.d/tuxixi.list
+sudo mkdir -p /usr/share/keyrings
+curl -fsSL https://tuxixi-project.github.io/tuxixi-repo/tuxixi.gpg | sudo tee /usr/share/keyrings/tuxixi.gpg > /dev/null
+echo "deb [signed-by=/usr/share/keyrings/tuxixi.gpg] https://tuxixi-project.github.io/tuxixi-repo/apt/ ./" | sudo tee /etc/apt/sources.list.d/tuxixi.list
 ```
 
 ### 2. Install
@@ -41,12 +48,6 @@ echo "deb [trusted=yes] https://tuxixi-project.github.io/tuxixi-repo/apt/ ./" | 
 sudo apt update && sudo apt install tuxixi-terminal
 ```
 *(Update: `sudo apt update && sudo apt upgrade` · Remove: `sudo apt remove tuxixi-terminal`)*
-
-**Direct `.deb` download & install:**
-```bash
-curl -fSLO https://tuxixi-project.github.io/tuxixi-repo/apt/tuxixi-terminal_2.1.2_all.deb
-sudo apt install ./tuxixi-terminal_2.1.2_all.deb
-```
 
 ---
 
@@ -59,7 +60,9 @@ sudo tee /etc/yum.repos.d/tuxixi.repo <<'EOF'
 name=TUXIXI Terminal Repository
 baseurl=https://tuxixi-project.github.io/tuxixi-repo/rpm/
 enabled=1
-gpgcheck=0
+gpgcheck=1
+repo_gpgcheck=1
+gpgkey=https://tuxixi-project.github.io/tuxixi-repo/tuxixi.asc
 EOF
 ```
 
@@ -68,11 +71,6 @@ EOF
 sudo dnf install tuxixi-terminal
 ```
 *(Update: `sudo dnf upgrade` · Remove: `sudo dnf remove tuxixi-terminal`)*
-
-**Direct `.rpm` install:**
-```bash
-sudo dnf install https://tuxixi-project.github.io/tuxixi-repo/rpm/tuxixi-terminal-2.1.2-1.noarch.rpm
-```
 
 ---
 
