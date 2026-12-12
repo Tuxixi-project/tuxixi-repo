@@ -1,0 +1,41 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA256
+
+Architectures: all
+Codename: tuxixi
+Date: Sat, 12 Dec 2026 19:45:25 +0000
+Label: TUXIXI Terminal
+Origin: Tuxixi Foundation
+Suite: stable
+MD5Sum:
+ 60d3759035338efe52d4f895f29ede4e              636 Packages
+ 6a22783638ce75f142c300126b6f9cb9              463 Packages.gz
+ 77cbbaef926cd743aeb5dea2476c328f              137 Release
+SHA1:
+ 058677d85f0793a4117b87529ed42af34fa9bc18              636 Packages
+ 9319cf656d68694ee8f8a0e00b86e122bcec61aa              463 Packages.gz
+ 77062c64fd74d069f58c139f3bb52abbf1697ada              137 Release
+SHA256:
+ b52f138b3060672d495cf84b9821b07d1d3e4f6a5c6bb163430179388d6d7a0d              636 Packages
+ eb999b6ec7fc1ac2c4631d3702ef6ee12fd49d988b5ff65ae190d70e60ff71f6              463 Packages.gz
+ ce260bbb8e9294aba1abb270bf26a4294b1d92e2b30d5a455185a214b1a38c37              137 Release
+SHA512:
+ 32d78aeff00c893df9c21f57d8ef3f9d44b7fd3e30d24945f1092bd5fc87a55bc0fb047ae8ea883422400776b0e4fedc88d71d1a9d3f5931dd4d04dab9cd39ac              636 Packages
+ 7db4231634be9558b1bc5e882cb080adf0a852d4fc0c05ac1dcabe36c126d6108a69b17391be94b9afca043f2880dac0a6fc54672d0ee829d01d8560176b0e2d              463 Packages.gz
+ c0dc58ab41f9c625ce5e4d81c43770192e7b036f5ac18a7d722b37b0cf92c67bc6aaa46a99675acca5eacc47e17dd9433a0d5b1b90a7aeb9e7c05a4ba0887549              137 Release
+-----BEGIN PGP SIGNATURE-----
+
+iQIzBAEBCAAdFiEEh/0tdLT9Y64fGQUErc9RoQZz/ngFAmsdpFUACgkQrc9RoQZz
+/nh+ZQ/+MEekvkGXbOR8agGV3HnXRAvgExfGzLLc487e0ScWLuEZY8MscWy94NVX
+cc5VtaKeuTmi5NDSOypeYK9oddO8OCmNl7FhwtsfKerVlsrzovy2B7w7YmyJSGjz
+NV/ynE01XHfMhftqxTEh5Am0xt/kJwtpHuhKnhIOi+TCbXxbC0qq3PiV35jX04rP
+fRHyV7a5kOWnVecchHVNKgjaT6nmCANHXRZ051xIid6FvsqZnrszutI/kCuMO11T
+zijpPUOhOrI3lQHr1UJv86D1RtykndGMf+lzxCnEHls0fPuKiqJwSJuka9NqccJu
+oKerAxJ08WTBEKgzqhLvzaul40XfIru+znbMzWxORXvZLxTPcHLerFVY8nwmjihL
+Faoo8HLNS1gl5IqCx3MlCZI+1q5X4reclGjF5XGl3oMTaV373c0lt5Afe9ervUdQ
+s9KP4NU/EABSLEBammKEPTfoDXZG5eLXmk5NRm/1I33s+JHF6fWIi2YghCjPFQOK
+uzK9GpIb0dOPAwQCBlbZ+KPdlRaScXKNP9iiTQ2gfpGTokvGYB7oz56JxEcbbr7B
+o3oe12L7MVUGsR7QSPeaLX/RbouGBSLPZTfhlK5pqiv6E4ad3Cs4S0irAM2QCum8
+1JncwQzKkom9oqWonP/UpXIcF+Fm85ARFud1+7LBNUrlM87ItxM=
+=i249
+-----END PGP SIGNATURE-----
