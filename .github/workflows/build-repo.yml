@@ -288,11 +288,13 @@ jobs:
           cp "$HOME/rpmbuild/RPMS/noarch/tuxixi-terminal-${TARGET_VER}-${TARGET_REL}.noarch.rpm" "$RPM_FILE"
 
           if [ "$GPG_SIGNED" = "true" ]; then
-            rpmsign \
-              --define "_gpg_name ${GPG_FPR}" \
-              --define "__gpg /usr/bin/gpg" \
-              --define "__gpg_sign_cmd %{__gpg} --batch --no-tty --no-armor --no-secmem-warning -u %{_gpg_name} -sbo %{__signature_filename} %{__plaintext_filename}" \
-              --addsign "$RPM_FILE"
+            cat > "$HOME/.rpmmacros" <<EOF
+          %_signature gpg
+          %_gpg_name ${GPG_FPR}
+          %__gpg /usr/bin/gpg
+          %__gpg_sign_cmd %{__gpg} --batch --no-verbose --no-armor --pinentry-mode loopback --digest-algo sha256 -u "%{_gpg_name}" -sbo %{__signature_filename} %{__plaintext_filename}
+          EOF
+            setsid rpmsign --addsign "$RPM_FILE" < /dev/null
           fi
 
           createrepo_c out-rpm/
