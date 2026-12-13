@@ -74,6 +74,16 @@ sudo dnf install tuxixi-terminal
 
 ---
 
+## Migrating Existing Users to GPG Verification
+
+If you added this repository before GPG signing was enabled:
+
+- **Arch Linux (required before `pacman -Syu`):** Run the two `pacman-key` commands in the Arch section above once, and optionally change `SigLevel` in `/etc/pacman.conf` to `Required DatabaseRequired`.
+- **Debian / Ubuntu (recommended):** Re-run the Debian / Ubuntu commands above to replace `[trusted=yes]` with `[signed-by=/usr/share/keyrings/tuxixi.gpg]`.
+- **Fedora (recommended):** Re-run the Fedora `tuxixi.repo` command above to switch from `gpgcheck=0` to `gpgcheck=1` and `repo_gpgcheck=1`.
+
+---
+
 ## Links
 
 - Main Repository: https://github.com/Tuxixi-Foundation/TUXIXI-Terminal
