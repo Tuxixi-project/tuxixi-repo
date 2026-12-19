@@ -1,8 +1,8 @@
 # Maintainer: Tuxixi Foundation <tuxixi_team@proton.me>
 pkgname=tuxixi-terminal
-pkgver=2.2.1
-pkgrel=2
-_commit=3c7a3ac49607f488adcb5262bf4f967b4c1500f4
+pkgver=2.3.0
+pkgrel=1
+_commit=99c22e8a8623163968fd1ff4d9781eff92779ae3
 pkgdesc="A customizable Linux terminal emulator built with Python 3, GTK4, and VTE"
 arch=('any')
 url="https://github.com/Tuxixi-Foundation/TUXIXI-Terminal"
@@ -11,7 +11,7 @@ depends=('python' 'python-gobject' 'gtk4' 'vte4')
 provides=('tuxixi')
 conflicts=('tuxixi')
 source=("${pkgname}-${pkgver}-${pkgrel}.tar.gz::${url}/archive/${_commit}.tar.gz")
-sha256sums=('8ccf10707cdf972d41f963719591918aa03431c5c02e77b58e584265b484e198')
+sha256sums=('e961b1c7bbae8af022d92a4404e43d2d16081d58358c2d7fcb38c45989a55420')
 
 package() {
     local src_dir
