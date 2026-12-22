@@ -3,39 +3,39 @@ Hash: SHA256
 
 Architectures: all
 Codename: tuxixi
-Date: Sat, 19 Dec 2026 06:07:28 +0000
+Date: Tue, 22 Dec 2026 13:56:55 +0000
 Label: TUXIXI Terminal
 Origin: Tuxixi Foundation
 Suite: stable
 MD5Sum:
- 4338419fa0ab61dc0ceb7ecbb7288a44              636 Packages
- a100a4a8f83a575592d2c58af17c49a1              461 Packages.gz
- 90f87bb330d00f0d904737b77f770652              137 Release
+ 7fe75ad322de58a46350a3d07064e275              636 Packages
+ f6ee8c6154632cb5b12cc82d558fd349              462 Packages.gz
+ 78e9f6514a4e7a47208182aa45065138              137 Release
 SHA1:
- 018c9d485cd7f2ce3713933324f4e294c42835a0              636 Packages
- 3552320bad5ab2bf2445b18d64737056a3f5df67              461 Packages.gz
- c5b0c1272738b0e30f93beb98c14ccb103378383              137 Release
+ 7f3537237562fc0edc207551be7882e7c956c414              636 Packages
+ 68ff0a7644ed5d1a64d331a694f074f9e8b288b4              462 Packages.gz
+ 237bbbf18df8731c29656813b0867b66e78a5399              137 Release
 SHA256:
- 7034a820dbb916819a37ed161ac7918e9b146bf84a6426e5d77548ba706586a2              636 Packages
- a70a040d86dfd3815c803c6340d3e5d76971e0ebfe5ce9ba3ccaceeee89b757e              461 Packages.gz
- 563a32e89ff793d1b464272bfa7bce490bdc6565738fa8570b0376ade93c45fe              137 Release
+ 313ef768abde555f9c02a7f26b3ea93e00dfdba4dc36113d8964fe727149a2d0              636 Packages
+ c5c0324659309912abfca6af84b954ef4eb6196be711dfeb87848ef769982afe              462 Packages.gz
+ ad568c0b8c7221673874d06d582a7be8eb016f4e8dbe607ac524d49fbdfaba55              137 Release
 SHA512:
- 893560c66f7358e533d438c7b1ac47008d911fc57566a4fa5980aac92bff12920f6a3c1cd21f189d4f31b2558a39cb62815daca6192739d318a1ecd4e5da2566              636 Packages
- 6b951bce192da220a19cfdaf6c703b54957c33af32909e7679a7d521b9db76e57b24b751c764c5fd4d13e9de86e960b6971943ca5dd5ac27b21d93b86827a119              461 Packages.gz
- 651e6cbeb529f73aae2150a48157ff9d0dd85cde4721b5aedc76024f1b65a990832be573b1a5d690bee656f34b82c1e8449a9cedca0e272646098da5706c0946              137 Release
+ fd8433b85b13bda3d8563cacbe963c791479215cc4664a4719615150fc33439c34add4185d9fce9798b77c4ba26a67fad05b6ae908f52c75e74eec6f70b47c76              636 Packages
+ 236a1f411dd7951d4a60904c82dd5c7a564586adad19c407dac934540081cf9a8f21d77e29067565d98d0e71299f0e1be48bd2b90bbbeb7484466bdd7aea9d7a              462 Packages.gz
+ e3be41a3889c8983d185fcab2d6178c31e241a4d503c9a61c37f5b7aa1848bf97f344f7677a209fd9267e83d6cb606a18a9bf596da022e3d73542a53162ac398              137 Release
 -----BEGIN PGP SIGNATURE-----
 
-iQIzBAEBCAAdFiEEh/0tdLT9Y64fGQUErc9RoQZz/ngFAmsmHyAACgkQrc9RoQZz
-/nhLgw//ahIMAMsxQZ0hNx4Yx9mbFGMly5NKBavG2pMAFFy6l2yJsGpah7i75Jln
-weXGicMuRAaPmTle0qn2d5buo/dyOwIyEXgJzGCeqirhmQNTXZ7OtcRLzUUJ/Fus
-mvSuaorba4vHV+KqCI2WeMymJGtdt3az7LDDn1X6ORajTqFHhVfJATPF/5/4UydL
-Hnc0ADOAtfPbrYLZFPhqeuARb8BQEaGrE0AOVcWqHOWHcwbN6qS2Asit26Q2r5F0
-WmFi6ayztxfvtAJ9UIB4BrfBUjGtZ1qL7XKZE6Ans/6IHVfr9MfZB/0/PDsFwGR6
-DhNgHx20r6DN5NNA7DzV2/TUaI8bFPoSzNzCMCCBr9BVKYmeYH+s2S2OBWwYnezs
-NyMJYoHYnyTSxR+HYTh7I1mebGd6sWRgK+ephB/ZtFfoLybTkwa+vUh3NJ8gpn5b
-MXQBLAuUPASJoHFAe3Vffq2TaCcujDVxtVjJhPYdskIJAd78BzNC1nY0P3mZx9EG
-jr6JaPl41Ec+IlY6vbDU0msccMfj4vIG9+orpNb0cOjYtnagf6+oPyClpr0OzIOR
-esUDyH0ajeftkXD59GH7Yr9OBh0wDXiGRzIQPwED6q6DXuDEsa2SQPerYHiyd3df
-XKCiDaVQUo79d77OL5JvQ8q+h/nxNHrQj3+nI3IpXR/uhFmUi7M=
-=t15M
+iQIzBAEBCAAdFiEEh/0tdLT9Y64fGQUErc9RoQZz/ngFAmsqgacACgkQrc9RoQZz
+/njV8w//fiSjMj8JmblXUfXaKloM2IBVFsn7/unScQ3r/k/XYxBLveenJ3NUNzsl
+ob+4qiurkFBMjxNWjmM766Wh9wjEBMYiKhjUKOuXrXHsNdm63xZ+5AeA4j3zAYlk
+v4jiggcfMXrv9s5XUDm1x8hyQ+u9jhr7kGKwWmgzYCK4i7iDVW98jWovHxJ3SXyG
+pDxf+KHkag35GqshoWimD3oA82EzBmVGpl7gsX2W5k2VpEYgCyVgrjVEGvAsQ/3T
+gXwfEsze10rTpySzB/axnvl2Q41qarSCzx7yEbIAfHsyS+8WMCncb4D+VxJmLLvo
+P5EcR8TtEmSFfWFCpLBkSEZJlHgRfRX0cjyVW3q7VGLCDyMue/ITv47ukfwol1yN
+kWEotn1dID+jrcwBDzUzCNqwO9tfnc0edVMFyyHC0CKNCBVNc2xKVfPUGkq+ThO1
+YFTFsjqZKgjecBNCuO2HauVBtmoEr/OeRKDxEwYQmCtmxjmV9q+1i/Ew7a7W4dsc
++UbtvNJo1kqifFcthTFfKG+imQDYjh1e2jgWMaARKa1guzMhS6DG1+XvmPD3oFbh
+yFcLDf6jPfTX42duq/5ZDIdhnhi7wdS6BU1fH02QmSSBAZNl8d3rYyrWKYFW+lPT
+KWvvX6sGDoZQHuf45uSsA5K3ALxBEnKMLrWqemKaoZ47A5d6W/M=
+=Wzks
 -----END PGP SIGNATURE-----
