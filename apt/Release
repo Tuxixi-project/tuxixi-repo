@@ -1,22 +1,22 @@
 Architectures: all
 Codename: tuxixi
-Date: Sat, 26 Dec 2026 12:05:06 +0000
+Date: Sat, 26 Dec 2026 21:16:17 +0000
 Label: TUXIXI Terminal
 Origin: Tuxixi Foundation
 Suite: stable
 MD5Sum:
- 6207de9e730cb939ce03aebe530e6524              636 Packages
- 2c1b596b3b549549a815d6cf3ba6f2c0              461 Packages.gz
- 2fe7e95e78e01564e9f22d91d5431342              137 Release
+ b46362bbaeb46d2829210cbbed93953d              636 Packages
+ b1bacee66b3daec8d022e0d887bedf55              461 Packages.gz
+ 51f40d7ac9533b4788a2b6d969d1d7aa              137 Release
 SHA1:
- 1a057eefaac37315934cacdc300863d6886ae15f              636 Packages
- a32f7d16783678c99e48aec145cbfbdfc0231a5b              461 Packages.gz
- 91a642d7212bf83efa7ccfc0bccf216ba14f3bfb              137 Release
+ b8dbb84da01729fc666359b01bbd622781f00a0b              636 Packages
+ 0e841575c112038e57d941f9eba0dc84589157ab              461 Packages.gz
+ 2b215672a86584a48b60bbfd66205235c13b20d2              137 Release
 SHA256:
- 4e5baff415a86a534cb8fc528e3ede8851ddf2008f4af50aba1240bb6fdf0fa4              636 Packages
- 6b220a8cce758d3e9a9e422fbebef549f2719a1fe3dff2cf811b36cd6cd3e3c3              461 Packages.gz
- ca4bba45b4d1ec8176f122466dfe843df7bea4492e8bcf843e183a4a6dd43a39              137 Release
+ 96a538079a54346216351f6ca270b3e3e07c96de29c36af5d37b43d90ce0b11d              636 Packages
+ 3614502174edd6a3bc0d57a1df8e6a316e9563869b8c39036d75f030407e5841              461 Packages.gz
+ 0c715e727c2e3498919db96f6c0bd77691d309db1dff465c8922781514dd7568              137 Release
 SHA512:
- 14e3875c955f0e8228b42044942bb32093364a3fd653ce79e96d35f3a274955f6fbb67a114b3766c00111cdfc3a4ef932efcc5b47c9df18b25ff9966f65fa18c              636 Packages
- 3a9fb715d44076bfbb7e030c92822d710bb21b2d5a0110897d7959b0ebaa6f9542108ab1e22056349ef8e01247bb8e8866b6f8ad01f2c8a7e9fc31a64203c7d7              461 Packages.gz
- 279cb26c60d5cc2133781d81b27790bc428429da1e08341d8505e0ec5fdf710c997a7c4732f750efdd126152b26aee33bd6a017afc62f094c3a9cbc0467aa64b              137 Release
+ f300b885ea0705212c61565ad623989d9322c4a72e53bd880e30d6e4b0085f6a06f66721c9fbe82d2e4ccca2afdfa7b6d7b956bd4e4128e7d60db32b8bcf990f              636 Packages
+ 86744d3de8b8d371a57a2430a3d56f0fb6f337f7546ef57391e94fbd1358ee47804e4e09672a9d8e406ff89d84a9d3d61e6d643d5b603a4f99e9e3f4bf3d0c83              461 Packages.gz
+ 76b3fcdc1dae7058684f73add947cdc4b9ac55f006c50caeaef085b13c3314641e7c823796d1f3563bb5452af747cc0829d586dc4fc910cbee12192d3e4ff861              137 Release

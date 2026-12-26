@@ -1,15 +1,15 @@
 Package: tuxixi-terminal
-Version: 2.4.0-1
+Version: 2.4.0-2
 Architecture: all
 Maintainer: Tuxixi Foundation <tuxixi_team@proton.me>
 Depends: python3, python3-gi, python3-gi-cairo, gir1.2-gtk-4.0, gir1.2-vte-3.91
 Conflicts: tuxixi
 Provides: tuxixi
-Filename: ./tuxixi-terminal_2.4.0-1_all.deb
+Filename: ./tuxixi-terminal_2.4.0-2_all.deb
 Size: 42392
-MD5sum: dabc1123babb58c6eae6dcd1955deac7
-SHA1: 5166ef8c973f27a336f623107e7f65de18d86f53
-SHA256: 9e546b800b4cfd9b9fc5dbad7e02f502a87943de9a0a0e7551b82e15e5e51e58
+MD5sum: 92977348370d11d6b6f87d53d487400b
+SHA1: 3b5b792cba4a612e395219512f124a4b9e296b50
+SHA256: c1eb45930c7f8738a7a033db4357de139332a7849e62edee5f157b497e0d6d28
 Section: utils
 Priority: optional
 Homepage: https://github.com/Tuxixi-Foundation/TUXIXI-Terminal
